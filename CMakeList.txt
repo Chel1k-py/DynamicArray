@@ -4,7 +4,7 @@ project(DynamicArrayProject LANGUAGES CXX)
 
 add_executable(app
     main.cpp
-    DynamicArray.cpp
+    test.cpp
 )
 
 target_complite_options(app PRIVATE /W4)
