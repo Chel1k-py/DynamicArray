@@ -52,6 +52,8 @@ public:
     void pop_back();
     void clear();
     void reserve(std::size_t newCap);
+    template <typename... Args>
+    T& emplace_back(Args&&... args);
 
     friend bool operator==(const DynamicArray& a, const DynamicArray& b) {
         if (a.size != b.size) return false;

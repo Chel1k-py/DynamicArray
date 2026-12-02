@@ -51,14 +51,26 @@ DynamicArray<T>::DynamicArray() : data(nullptr), size(0), capacity(0) {}
 template <typename T>
 DynamicArray<T>::DynamicArray(std::size_t n): data(allocate(n)), size(n), capacity(n)
     {std::size_t i = 0;
-    try{for (; i < n; ++i) new (&data[i]) T();} 
-    catch(...){destroy_n(data, i); deallocate(data); throw;}}
+    try{
+        for (; i < n; ++i) new (&data[i]) T();
+    } 
+    catch(...){
+        destroy_n(data, i); 
+        deallocate(data); 
+        throw;
+        }
+    }
 
 template <typename T>
 DynamicArray<T>::DynamicArray(std::initializer_list<T> init): data(allocate(init.size())), size(init.size()), capacity(init.size())
     {std::size_t i = 0;
-    try{for (const T& it : init) new (&data[i++]) T(it);}
-    catch(...){destroy_n(data, i); deallocate(data); throw;}}
+    try{
+        for (const T& it : init) new (&data[i++]) T(it);
+    }
+    catch(...){
+        destroy_n(data, i); 
+        deallocate(data); 
+        throw;}}
 
 template <typename T>
 DynamicArray<T>::DynamicArray(const DynamicArray& other): 
@@ -69,7 +81,11 @@ DynamicArray<T>::DynamicArray(const DynamicArray& other):
 template <typename T>
 DynamicArray<T>::DynamicArray(DynamicArray&& other) noexcept: 
         data(other.data), size(other.size), capacity(other.capacity)
-        {other.data = nullptr; other.size = 0; other.capacity = 0;}
+        {
+            other.data = nullptr; 
+            other.size = 0; 
+            other.capacity = 0;
+        }
 
 template <typename T>
 void DynamicArray<T>::swap(DynamicArray& other) noexcept {
@@ -147,14 +163,29 @@ std::size_t DynamicArray<T>::getcapacity() const {return capacity; }
 template <typename T>
 void DynamicArray<T>::push_back(const T& elem) {
         if (size == capacity) {
-            std::size_t newCap = capacity + capacity / 2 + 1;T* newData = allocate(newCap);std::size_t i = 0;
+            std::size_t newCap = capacity + capacity / 2 + 1;
+            T* newData = allocate(newCap);
+            std::size_t i = 0;
             try {
-                for (; i < size; i++) {new (&newData[i]) T(std::move_if_noexcept(data[i]));} 
-                new (&newData[size]) T(elem);} 
-            catch(...){destroy_n(newData, i);deallocate(newData);throw;}
-            destroy_n(data, size);deallocate(data);
-            data = newData;capacity = newCap;++size;} 
-        else {new (&data[size]) T(elem); ++size;}}
+                for (; i < size; i++) {
+                    new (&newData[i]) T(std::move_if_noexcept(data[i]));
+                } 
+                new (&newData[size]) T(elem);
+            } 
+            catch(...){
+                destroy_n(newData, i);
+                deallocate(newData);
+                throw;
+            }
+            destroy_n(data, size);
+            deallocate(data);
+            data = newData;capacity = newCap;++size;
+        }
+        else {
+            new (&data[size]) T(elem);
+             ++size;
+        }
+    }
 
 template <typename T>
 void DynamicArray<T>::pop_back() {if (size) data[--size].~T();}
@@ -166,9 +197,37 @@ template <typename T>
 void DynamicArray<T>::reserve(std::size_t newCap) {
         if (newCap <= capacity) return; 
         T* newData = new_data(newCap, data, size);
-        destroy_n(data, size);deallocate(data);
-        data = newData;capacity = newCap;}
+        destroy_n(data, size);
+        deallocate(data);
+        data = newData;
+        capacity = newCap;
+    }
 
+template <typename T>
+template <typename... Args>
+T& DynamicArray<T>::emplace_back(Args&&... args) {
+    if (size == capacity) {
+        std::size_t newCap = capacity + capacity / 2 + 1;
+        T* newData = allocate(newCap);
+        std::size_t i = 0;
+        try {
+            for (; i < size; ++i) 
+                new (&newData[i]) T(std::move_if_noexcept(data[i]));
+            new (&newData[size]) T(std::forward<Args>(args)...);
+        } catch(...) {
+            destroy_n(newData, i);
+            deallocate(newData); 
+            throw;
+        }
+        destroy_n(data, size);
+        deallocate(data);
+        data = newData;
+        capacity = newCap;
+    } else {
+        new (&data[size]) T(std::forward<Args>(args)...);
+    }
+    return data[size++];
+}   
 
 
 
