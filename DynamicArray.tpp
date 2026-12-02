@@ -229,6 +229,107 @@ T& DynamicArray<T>::emplace_back(Args&&... args) {
     return data[size++];
 }   
 
+template <typename T>
+void DynamicArray<T>::resize(std::size_t n) {
+    if (n == size) return;
+    if (n < size) {
+        destroy_n(data + n, size - n);
+        size = n;
+        return;
+    }
+    if (n <= capacity) {
+        std::size_t i = size;
+        try {
+            for (; i < n; ++i) new (&data[i]) T();
+        } catch (...) {
+            destroy_n(data + size, i - size);
+            throw;
+        }
+        size = n;
+        return;
+    }
+    
+    std::size_t newCap = capacity + capacity / 2 + 1;
+    if (newCap < n) newCap = n;
+
+    T* newData = allocate(newCap);
+
+    std::size_t i = 0;
+    try {
+        for (; i < size; ++i) new (&newData[i]) T(std::move_if_noexcept(data[i]));
+        for (; i < n; ++i) new (&newData[i]) T();
+    } catch(...) {
+        destroy_n(newData, i);
+        deallocate(newData);
+        throw;
+    }
+    
+    destroy_n(data, size);
+    deallocate(data);
+    data = newData;
+    capacity = newCap;
+    size = n;    
+}
+
+template <typename T>
+void DynamicArray<T>::resize(std::size_t n, const T& value) {
+    if (n == size) return;
+    if (n < size) {
+        destroy_n(data + n, size - n);
+        size = n;
+        return;
+    }
+    if (n <= capacity) {
+        std::size_t i = size;
+        try {
+            for (; i < n; ++i) new (&data[i]) T(value);
+        } catch (...) {
+            destroy_n(data + size, i - size);
+            throw;
+        }
+        size = n;
+        return;
+    }
+    
+    std::size_t newCap = capacity + capacity / 2 + 1;
+    if (newCap < n) newCap = n;
+
+    T* newData = allocate(newCap);
+
+    std::size_t i = 0;
+    try {
+        for (; i < size; ++i) new (&newData[i]) T(std::move_if_noexcept(data[i]));
+        for (; i < n; ++i) new (&newData[i]) T(value);
+    } catch(...) {
+        destroy_n(newData, i);
+        deallocate(newData);
+        throw;
+    }
+    
+    destroy_n(data, size);
+    deallocate(data);
+    data = newData;
+    capacity = newCap;
+    size = n;
+}
+
+template <typename T>
+void DynamicArray<T>::shrink_to_fit(){
+    if (size == capacity) return;
+
+    if (!size){
+        deallocate(data);
+        data = nullptr;
+        capacity = 0;
+        return;
+    }
+
+    T* newData = new_data(size, data, size);
+    destroy_n(data, size);
+    deallocate(data);
+    data = newData;
+    capacity = size;
+}
 
 
 #endif

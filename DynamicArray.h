@@ -54,6 +54,9 @@ public:
     void reserve(std::size_t newCap);
     template <typename... Args>
     T& emplace_back(Args&&... args);
+    void resize(std::size_t n);
+    void resize(std::size_t n, const T& value);    
+    void shrink_to_fit();
 
     friend bool operator==(const DynamicArray& a, const DynamicArray& b) {
         if (a.size != b.size) return false;
