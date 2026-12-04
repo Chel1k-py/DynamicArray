@@ -6,6 +6,27 @@
 #include <initializer_list>
 #include <stdexcept>
 #include <new>
+#include <utility>
+
+template <typename T>
+void DynamicArray<T>::extension(std::size_t min) {
+        std::size_t newCap = capacity + capacity / 2 + 1;
+        if (newCap < min) newCap = min;
+        T* newData = allocate(newCap);
+        std::size_t i = 0;
+        try {
+            for (; i < size; ++i) 
+                new (&newData[i]) T(std::move_if_noexcept(data[i]));
+        } catch(...) {
+            destroy_n(newData, i);
+            deallocate(newData); 
+            throw;
+        }
+        destroy_n(data, size);
+        deallocate(data);
+        data = newData;
+        capacity = newCap;
+}
 
 template <typename T>
 T* DynamicArray<T>::allocate(std::size_t n) {
@@ -162,29 +183,9 @@ std::size_t DynamicArray<T>::getcapacity() const {return capacity; }
 
 template <typename T>
 void DynamicArray<T>::push_back(const T& elem) {
-        if (size == capacity) {
-            std::size_t newCap = capacity + capacity / 2 + 1;
-            T* newData = allocate(newCap);
-            std::size_t i = 0;
-            try {
-                for (; i < size; i++) {
-                    new (&newData[i]) T(std::move_if_noexcept(data[i]));
-                } 
-                new (&newData[size]) T(elem);
-            } 
-            catch(...){
-                destroy_n(newData, i);
-                deallocate(newData);
-                throw;
-            }
-            destroy_n(data, size);
-            deallocate(data);
-            data = newData;capacity = newCap;++size;
-        }
-        else {
-            new (&data[size]) T(elem);
-             ++size;
-        }
+        if (size == capacity) extension();
+        new (&data[size]) T(elem);
+        ++size;
     }
 
 template <typename T>
@@ -207,69 +208,13 @@ template <typename T>
 template <typename... Args>
 T& DynamicArray<T>::emplace_back(Args&&... args) {
     if (size == capacity) {
-        std::size_t newCap = capacity + capacity / 2 + 1;
-        T* newData = allocate(newCap);
-        std::size_t i = 0;
-        try {
-            for (; i < size; ++i) 
-                new (&newData[i]) T(std::move_if_noexcept(data[i]));
-            new (&newData[size]) T(std::forward<Args>(args)...);
-        } catch(...) {
-            destroy_n(newData, i);
-            deallocate(newData); 
-            throw;
-        }
-        destroy_n(data, size);
-        deallocate(data);
-        data = newData;
-        capacity = newCap;
+        extension();
+        new (&data[size]) T(std::forward<Args>(args)...);
     } else {
         new (&data[size]) T(std::forward<Args>(args)...);
     }
     return data[size++];
 }   
-
-template <typename T>
-void DynamicArray<T>::resize(std::size_t n) {
-    if (n == size) return;
-    if (n < size) {
-        destroy_n(data + n, size - n);
-        size = n;
-        return;
-    }
-    if (n <= capacity) {
-        std::size_t i = size;
-        try {
-            for (; i < n; ++i) new (&data[i]) T();
-        } catch (...) {
-            destroy_n(data + size, i - size);
-            throw;
-        }
-        size = n;
-        return;
-    }
-    
-    std::size_t newCap = capacity + capacity / 2 + 1;
-    if (newCap < n) newCap = n;
-
-    T* newData = allocate(newCap);
-
-    std::size_t i = 0;
-    try {
-        for (; i < size; ++i) new (&newData[i]) T(std::move_if_noexcept(data[i]));
-        for (; i < n; ++i) new (&newData[i]) T();
-    } catch(...) {
-        destroy_n(newData, i);
-        deallocate(newData);
-        throw;
-    }
-    
-    destroy_n(data, size);
-    deallocate(data);
-    data = newData;
-    capacity = newCap;
-    size = n;    
-}
 
 template <typename T>
 void DynamicArray<T>::resize(std::size_t n, const T& value) {
@@ -314,6 +259,48 @@ void DynamicArray<T>::resize(std::size_t n, const T& value) {
 }
 
 template <typename T>
+void DynamicArray<T>::resize(std::size_t n) {
+    if (n == size) return;
+    if (n < size) {
+        destroy_n(data + n, size - n);
+        size = n;
+        return;
+    }
+    if (n <= capacity) {
+        std::size_t i = size;
+        try {
+            for (; i < n; ++i) new (&data[i]) T();
+        } catch (...) {
+            destroy_n(data + size, i - size);
+            throw;
+        }
+        size = n;
+        return;
+    }
+    
+    std::size_t newCap = capacity + capacity / 2 + 1;
+    if (newCap < n) newCap = n;
+
+    T* newData = allocate(newCap);
+
+    std::size_t i = 0;
+    try {
+        for (; i < size; ++i) new (&newData[i]) T(std::move_if_noexcept(data[i]));
+        for (; i < n; ++i) new (&newData[i]) T();
+    } catch(...) {
+        destroy_n(newData, i);
+        deallocate(newData);
+        throw;
+    }
+    
+    destroy_n(data, size);
+    deallocate(data);
+    data = newData;
+    capacity = newCap;
+    size = n;
+}
+
+template <typename T>
 void DynamicArray<T>::shrink_to_fit(){
     if (size == capacity) return;
 
@@ -329,6 +316,103 @@ void DynamicArray<T>::shrink_to_fit(){
     deallocate(data);
     data = newData;
     capacity = size;
+}
+
+template <typename T>
+template <typename... Args>
+T* DynamicArray<T>::insert_(std::size_t idx, Args&&... args) {
+    if (size == capacity) extension();
+    for (std::size_t i = size; i > idx; --i) {
+        new (&data[i]) T(std::move(data[i - 1]));
+        data[i - 1].~T();
+    }
+    new (&data[idx]) T(std::forward<Args>(args)...);
+    ++size;
+    return begin() + idx;
+}
+
+template <typename T>
+T* DynamicArray<T>::insert(const T* pos, const T& value){
+    if (pos < cbegin() || pos > cend()) throw std::out_of_range("insert::po::out of range");
+    return insert_(static_cast<std::size_t>(pos - cbegin()), value);
+}
+
+template <typename T>
+T* DynamicArray<T>::insert(const T* pos, T&& value){
+    if (pos < cbegin() || pos > cend()) throw std::out_of_range("insert::pos::out of range");
+    return insert_(static_cast<std::size_t>(pos - cbegin()), std::move(value));
+}
+
+template <typename T>
+template <typename InputIt>
+T* DynamicArray<T>::insert(const T* pos, InputIt posl, InputIt posr) {
+    if (pos < cbegin() || pos > cend()) throw std::out_of_range("DynamicArray::insert: pos out of range");
+
+    std::size_t idx   = static_cast<std::size_t>(pos - cbegin());
+    std::size_t count = static_cast<std::size_t>(std::distance(posl, posr));
+    if (count == 0) return begin() + idx;
+    if (size + count > capacity) extension(size + count);
+
+    for (std::size_t i = size; i > idx; --i) {
+        new (&data[i + count - 1]) T(std::move(data[i - 1]));
+        data[i - 1].~T();
+    }
+    std::size_t i = idx;
+    for (auto q = posl; q != posr; ++q, ++i) {
+        new (&data[i]) T(*q);
+    }
+
+    size += count;
+    return begin() + idx;
+}
+
+template <typename T>
+T* DynamicArray<T>::insert(const T* pos, std::size_t vat, const T& value) {
+    if (pos < cbegin() || pos > cend()) throw std::out_of_range("DynamicArray::insert: pos out of range");
+
+    std::size_t idx = static_cast<std::size_t>(pos - cbegin());
+    if (vat == 0) return begin() + idx;
+    if (size + vat > capacity) extension(size + vat);
+
+    for (std::size_t i = size; i > idx; --i) {
+        new (&data[i + vat - 1]) T(std::move(data[i - 1]));
+        data[i - 1].~T();
+    }
+    for (std::size_t i = 0; i < vat; ++i) {
+        new (&data[idx + i]) T(value);
+    }
+
+    size += vat;
+    return begin() + idx;
+}
+
+template <typename T>
+T* DynamicArray<T>::erase(const T* pos) {
+    if (cbegin() > pos || pos >= cend()) throw std::out_of_range("erase::pos::out_of_range");
+    std::size_t idx = static_cast<std::size_t>(pos - cbegin());
+    data[idx].~T();
+    for (std::size_t i = idx; i + 1 < size; ++i) {
+        new (&data[i]) T(std::move(data[i + 1]));
+        data[i + 1].~T();
+    }
+    size--;
+    return begin() + idx;
+}
+
+template <typename T>
+T* DynamicArray<T>::erase(const T* posr, const T* posl) {
+    if (posr < cbegin() || posl > cend() || posr > posl) throw std::out_of_range("DynamicArray::erase::out_of_range");
+
+    std::size_t idx = static_cast<std::size_t>(posr - cbegin());
+    std::size_t vat = static_cast<std::size_t>(posl - posr);
+    if (vat == 0) return begin() + idx;
+    destroy_n(data + idx, vat);
+    for (std::size_t i = idx; i + vat < size; ++i) {
+        new (&data[i]) T(std::move(data[i + vat]));
+        data[i + vat].~T();
+    }
+    size -= vat;
+    return begin() + idx;
 }
 
 

@@ -3,6 +3,8 @@
 #include "DynamicArray.h"
 #include <string>
 #include <stdexcept>
+#include <iostream>
+#include <vector>
 #include <cassert>
 
 void create_pushBack(){
@@ -258,6 +260,111 @@ void resizecap() {
     assert(v[99] == 0);
 }
 
+void insert() {
+    DynamicArray<int> v{1, 2, 3};
+    v.insert(v.begin() + 1, 42);
+    assert(v.getsize() == 4u);
+    assert(v[0] == 1 && v[1] == 42 && v[2] == 2 && v[3] == 3);
+
+    v.insert(v.begin(), 0);
+    assert(v[0] == 0);
+
+    v.insert(v.end(), 99);
+    assert(v.back() == 99);
+
+    DynamicArray<int> e;
+    e.insert(e.begin(), 5);
+    assert(e.getsize() == 1u && e[0] == 5);
+
+    bool caught = false;
+    try { v.insert(v.end() + 1, 0); }
+    catch (const std::out_of_range&) { caught = true; }
+    assert(caught);
+}
+
+void erase() {
+    DynamicArray<int> v{1, 2, 3, 4};
+    auto it = v.erase(v.begin() + 1);
+    assert(v.getsize() == 3u);
+    assert(v[0] == 1 && v[1] == 3 && v[2] == 4);
+    assert(*it == 3);
+
+    v.erase(v.begin());
+    assert(v[0] == 3 && v[1] == 4);
+
+    v.erase(v.end() - 1);
+    assert(v.getsize() == 1u && v[0] == 3);
+
+    v.erase(v.begin());
+    assert(v.empty());
+    assert(v.getcapacity() == 4u);
+
+    DynamicArray<int> e{1, 2, 3};
+    bool caught = false;
+    try { e.erase(e.end()); }
+    catch (const std::out_of_range&) {caught = true; }
+    assert(caught);
+
+    caught = false;
+    try { e.erase(e.begin() - 1); }
+    catch (const std::out_of_range&) {caught = true; }
+    assert(caught);
+
+    DynamicArray<std::string> s{"a", "b", "c"};
+    s.erase(s.begin() + 1);
+    assert(s[0] == "a" && s[1] == "c");
+    assert(s.getsize() == 2u);
+}
+
+void erases() {
+    DynamicArray<int> t{1, 2, 3};
+
+    bool caught = false;
+    try {t.erase(t.begin() + 2, t.begin() + 1);}
+    catch (const std::out_of_range&) {caught = true;}
+    assert(caught);
+
+    caught = false;
+    try {t.erase(t.begin(), t.end() + 1);}
+    catch (const std::out_of_range&) {caught = true;}
+    assert(caught);
+
+    caught = false;
+    try {t.erase(t.begin() - 1, t.end());}
+    catch (const std::out_of_range&) {caught = true;}
+    assert(caught);
+
+    DynamicArray<std::string> v{"a", "b", "c", "d", "e"};
+    v.erase(v.begin() + 1, v.begin() + 4);
+    assert(v.getsize() == 2u);
+    assert(v[0] == "a");
+    assert(v[1] == "e");
+}
+
+void inserts() {
+    DynamicArray<int> v{1, 2, 3};
+    int src[] = {10};
+
+    bool caught = false;
+    try { v.insert(v.begin() - 1, src, src + 1); }
+    catch (const std::out_of_range&) { caught = true; }
+    assert(caught);
+
+    caught = false;
+    try { v.insert(v.end() + 1, src, src + 1); }
+    catch (const std::out_of_range&) { caught = true; }
+    assert(caught);
+
+    DynamicArray<std::string> t{"a", "d"};
+    std::vector<std::string> p{"b", "c"};
+    t.insert(t.begin() + 1, p.begin(), p.end());
+    assert(t.getsize() == 4u);
+    assert(t[0] == "a" && t[1] == "b" && t[2] == "c" && t[3] == "d");
+
+    assert(t[0] == "a");
+    assert(t[3] == "d");
+}
+
 void check() {
     create_pushBack();
     copy();
@@ -275,4 +382,8 @@ void check() {
     shrink_empty();
     resize();
     resizecap();
+    insert();
+    erase();
+    erases();
+    inserts();
 }

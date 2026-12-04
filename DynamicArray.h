@@ -6,12 +6,24 @@
 #include <algorithm>
 
 template <typename T>
+struct mic {
+    std::size_t count;
+    T va{};
+
+    std::size_t size() const {return count;}
+    const T& operator[](std::size_t) const {return va;}
+};
+
+template <typename T>
 class DynamicArray {
 private:
     T* data;
     std::size_t size;
     std::size_t capacity;
 
+    void extension(std::size_t min = 0);
+    template <typename... Args>
+    T* insert_(std::size_t idx, Args&&... args);
     static T* allocate(std::size_t n);
     static void uninitialized(T* newDt, const T* dt, std::size_t n);
     static T* new_data(std::size_t cap, const T* dt, std::size_t n);
@@ -34,6 +46,14 @@ public:
     T* end();
     const T* end() const;
     const T* cend() const;
+    T* insert(const T* pos, const T& value);
+    T* insert(const T* pos, T&& value);
+    template <typename InputIt>
+    T* insert(const T* pos, InputIt posl, InputIt posr);
+    T* insert(const T* pos, std::size_t vat, const T& value);
+    T* erase(const T* pos);
+    T* erase(const T* posl, const T* posr);
+    
 
     T& operator[](std::size_t n);
     const T& operator[](std::size_t n) const;
@@ -43,7 +63,8 @@ public:
     const T& back() const;
     T& at(std::size_t n);
     const T& at(std::size_t n) const;
-    bool empty() const;
+    template <typename... Args>
+    T& emplace_back(Args&&... args);
 
     std::size_t getsize() const;
     std::size_t getcapacity() const;
@@ -52,8 +73,6 @@ public:
     void pop_back();
     void clear();
     void reserve(std::size_t newCap);
-    template <typename... Args>
-    T& emplace_back(Args&&... args);
     void resize(std::size_t n);
     void resize(std::size_t n, const T& value);    
     void shrink_to_fit();
@@ -68,6 +87,7 @@ public:
     friend bool operator<=(const DynamicArray& a, const DynamicArray& b) {return !(b < a);}
     friend bool operator>=(const DynamicArray& a, const DynamicArray& b) {return !(a < b);}
 
+    bool empty() const;
 };  
 
 #include "DynamicArray.tpp"
