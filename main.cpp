@@ -2,8 +2,8 @@
 #include <iostream>
 
 int main() {
-    std::cout<<"Start\n";
+    std::cout<<"App - open\n";
     check();
-    std::cout<<"Close" << std::endl;
+    std::cout<<"App - close" << std::endl;
     return 0;
 }

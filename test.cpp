@@ -366,6 +366,7 @@ void inserts() {
 }
 
 void check() {
+    std::cout<<"test - start\n";
     create_pushBack();
     copy();
     moves();
@@ -386,4 +387,5 @@ void check() {
     erase();
     erases();
     inserts();
+    std::cout<<"test - close\n";
 }
