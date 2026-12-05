@@ -4,30 +4,33 @@
 #include <cstddef>
 #include <initializer_list>
 #include <algorithm>
+#include <memory>
 
 template <typename T>
-struct mic {
-    std::size_t count;
-    T va{};
-
-    std::size_t size() const {return count;}
-    const T& operator[](std::size_t) const {return va;}
+struct Alloc {
+    T* allocate(std::size_t n) {
+        return static_cast<T*>(::operator new(n * sizeof(T)));
+    }
+    void deallocate(T* p, size_t n) {
+        ::operator delete(p, sizeof(T) * n);
+    }
 };
 
-template <typename T>
+template <typename T, typename Alloc = std::allocator<T>>
 class DynamicArray {
 private:
+    [[no_unique_address]] Alloc alloc;
     T* data;
     std::size_t size;
     std::size_t capacity;
 
+    T* allocate(std::size_t n);
+    void deallocate(T* p, std::size_t cap);
     void extension(std::size_t min = 0);
     template <typename... Args>
     T* insert_(std::size_t idx, Args&&... args);
-    static T* allocate(std::size_t n);
     static void uninitialized(T* newDt, const T* dt, std::size_t n);
-    static T* new_data(std::size_t cap, const T* dt, std::size_t n);
-    static void deallocate(T* p);
+    T* new_data(std::size_t cap, const T* dt, std::size_t n);
     static void destroy_n(T* p, std::size_t n);
 public:
     DynamicArray();
@@ -35,6 +38,11 @@ public:
     DynamicArray(std::initializer_list<T> init);
     DynamicArray(const DynamicArray& other);
     DynamicArray(DynamicArray&& other) noexcept;
+    DynamicArray(const Alloc& alloc);
+    explicit DynamicArray(std::size_t n, const Alloc& alloc);
+    DynamicArray(std::initializer_list<T> init, const Alloc& alloc);
+    DynamicArray(const DynamicArray& other, const Alloc& alloc);
+    DynamicArray(DynamicArray&& other, const Alloc& alloc);
 
     void swap(DynamicArray& other) noexcept;
     DynamicArray& operator=(DynamicArray other);
