@@ -4,19 +4,19 @@
 #include <fstream>
 
 
-extern std::ofstream g_log;
+extern std::ofstream f_log;
 
 #define CHECK(cond)\
     do {\
         if (cond) {\
-            g_log << "PASS " << #cond\
+            f_log << "PASS " << #cond\
                   << "  (" << __FILE__ << ":" << __LINE__ << ")\n";\
-            g_log.flush();\
+            f_log.flush();\
         } else {\
-            g_log << "!!!FAIL " << #cond\
+            f_log << "!!!FAIL " << #cond\
                 << "  (" << __FILE__ << ":" << __LINE__ << ")"\
                 << "                                       <-THIS\n";\
-            g_log.flush();\
+            f_log.flush();\
             std::cerr << "!!!FAIL " << #cond\
                     << "  (" << __FILE__ << ":" << __LINE__ << ")"\
                     << "                                       <-THIS\n";\

@@ -5,24 +5,26 @@
 #include <stdexcept>
 #include <iostream>
 #include <vector>
+#include <chrono>
 
 
-std::ofstream g_log("log.txt");
+std::ofstream f_log("log.txt");
 
 void run_test(const std::string& name, void (*fn)()) {
-    g_log << "\nstart - " << name << " \n";
-    g_log.flush();
-
+    f_log << "\nstart - " << name << " \n";
+    f_log.flush();
+    auto cs = std::chrono::steady_clock::now();
     try {
         fn();
     } catch (const std::exception& e) {
-        g_log << "!!!FAIL " << name << " type: " << e.what() << '\n';
-        g_log.flush();
+        f_log << "!!!FAIL " << name << " type: " << e.what() << '\n';
+        f_log.flush();
         return;
     }
-
-    g_log << "close - " << name << "\n";
-    g_log.flush();
+    auto ce = std::chrono::steady_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::nanoseconds>(ce - cs).count();
+    f_log << "close - " << name << " execution: " << duration << "\n";
+    f_log.flush();
 }
 
 void create_pushBack(){
