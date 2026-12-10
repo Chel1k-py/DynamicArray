@@ -64,7 +64,8 @@ public:
     DynamicArray(std::initializer_list<T> init);
     DynamicArray(const DynamicArray& other);
     DynamicArray(DynamicArray&& other);
-    DynamicArray(const Alloc& alloc_);
+
+    DynamicArray(const Alloc& alloc_);    
     explicit DynamicArray(std::size_t n, const Alloc& alloc_);
     DynamicArray(std::initializer_list<T> init, const Alloc& alloc_);
     DynamicArray(const DynamicArray& other, const Alloc& alloc_);
