@@ -5,6 +5,7 @@
 #include <initializer_list>
 #include <algorithm>
 #include <memory>
+#include <type_traits>
 
 template <typename T>
 struct Alloc {
@@ -16,13 +17,37 @@ struct Alloc {
     }
 };
 
-template <typename T, typename Alloc = std::allocator<T>>
+template <std::size_t N, typename T>
+struct SBOBufer{
+    alignas(T) unsigned char buf[N * sizeof(T)];
+    T* ptr() noexcept {return reinterpret_cast<T*>(buf);}
+    const T* ptr() const noexcept {return reinterpret_cast<const T*>(buf);}
+    static constexpr std::size_t capacity_ = N;
+};
+
+template <typename T>  
+struct SBOBufer<0, T>{
+    T* ptr() noexcept {return nullptr;}
+    const T* ptr() const noexcept {return nullptr;}
+    static constexpr std::size_t capacity_ = 0;
+};
+    
+
+template <typename T, typename Alloc = std::allocator<T>, std::size_t SBOSize = 0>
 class DynamicArray {
 private:
-    [[no_unique_address]] Alloc alloc;
-    T* data;
-    std::size_t size;
-    std::size_t capacity;
+    [[no_unique_address]] Alloc alloc_;
+    [[no_unique_address]] SBOBufer<SBOSize, T> sbo_;
+    T* data_;
+    std::size_t size_;
+    std::size_t capacity_;
+    T* sboptr() noexcept {return sbo_.ptr();}
+    const T* sboptr() const noexcept {return sbo_.ptr();}
+
+    bool be_ptr(const T* p) const noexcept {
+        if constexpr (SBOSize == 0) return false;
+        return (p == sboptr());
+    }
 
     T* allocate(std::size_t n);
     void deallocate(T* p, std::size_t cap);
@@ -37,15 +62,16 @@ public:
     explicit DynamicArray(std::size_t n);
     DynamicArray(std::initializer_list<T> init);
     DynamicArray(const DynamicArray& other);
-    DynamicArray(DynamicArray&& other) noexcept;
-    DynamicArray(const Alloc& alloc);
-    explicit DynamicArray(std::size_t n, const Alloc& alloc);
-    DynamicArray(std::initializer_list<T> init, const Alloc& alloc);
-    DynamicArray(const DynamicArray& other, const Alloc& alloc);
-    DynamicArray(DynamicArray&& other, const Alloc& alloc);
+    DynamicArray(DynamicArray&& other);
+    DynamicArray(const Alloc& alloc_);
+    explicit DynamicArray(std::size_t n, const Alloc& alloc_);
+    DynamicArray(std::initializer_list<T> init, const Alloc& alloc_);
+    DynamicArray(const DynamicArray& other, const Alloc& alloc_);
+    DynamicArray(DynamicArray&& other, const Alloc& alloc_);
 
     void swap(DynamicArray& other) noexcept;
-    DynamicArray& operator=(DynamicArray other);
+    DynamicArray& operator=(const DynamicArray& other);
+    DynamicArray& operator=(DynamicArray&& other);
     ~DynamicArray();
     
     const T* begin() const;
@@ -86,11 +112,11 @@ public:
     void shrink_to_fit();
 
     friend bool operator==(const DynamicArray& a, const DynamicArray& b) {
-        if (a.size != b.size) return false;
-        return std::equal(a.data, a.data + a.size, b.data);}
+        if (a.size_ != b.size_) return false;
+        return std::equal(a.data_, a.data_ + a.size_, b.data_);}
     friend bool operator!=(const DynamicArray& a, const DynamicArray& b) {return !(a == b);}
     friend bool operator<(const DynamicArray& a, const DynamicArray& b) {
-        return std::lexicographical_compare(a.data, a.data + a.size, b.data, b.data + b.size);}
+        return std::lexicographical_compare(a.data_, a.data_ + a.size_, b.data_, b.data_ + b.size_);}
     friend bool operator>(const DynamicArray& a, const DynamicArray& b)  {return b < a;}
     friend bool operator<=(const DynamicArray& a, const DynamicArray& b) {return !(b < a);}
     friend bool operator>=(const DynamicArray& a, const DynamicArray& b) {return !(a < b);}

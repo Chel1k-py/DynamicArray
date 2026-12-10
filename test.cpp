@@ -386,6 +386,44 @@ void inserts() {
     CHECK(t[3] == "d");
 }
 
+void sbo() {
+    DynamicArray<int, std::allocator<int>, 4> v;
+    CHECK(v.getcapacity() == 4);
+    for (int i = 0; i < 4; ++i) v.push_back(i);
+    CHECK(v.getsize() == 4);
+    CHECK(v.getcapacity() == 4);
+
+    v.push_back(4);
+    CHECK(v.getsize() == 5);
+    CHECK(v.getcapacity() > 4);
+
+    DynamicArray<int, std::allocator<int>, 4> a{1, 2, 3};
+    auto b = std::move(a);
+    CHECK(a.getsize() == 0);
+    CHECK(a.getcapacity() == 4);
+    CHECK(b.getsize() == 3);
+
+    DynamicArray<int, std::allocator<int>, 4> h;
+    for (int i = 0; i < 10; ++i) h.push_back(i);
+    auto h2 = std::move(h);
+    CHECK(h.getsize() == 0);
+    CHECK(h.getcapacity() == 4);
+    CHECK(h2.getsize() == 10);
+
+    DynamicArray<int, std::allocator<int>, 4> sh;
+    for (int i = 0; i < 10; ++i) sh.push_back(i);
+    CHECK(sh.getcapacity() > 4);
+    sh.resize(3);
+    sh.shrink_to_fit();
+    CHECK(sh.getcapacity() == 4);
+    CHECK(sh.getsize() == 3);
+
+    DynamicArray<int, std::allocator<int>, 4> s1{1, 2};
+    auto s2 = s1;
+    CHECK(s2.getsize() == 2);
+    CHECK(s2.getcapacity() == 2);
+}
+
 void check() {
     run_test("create_pushBack", create_pushBack);
     run_test("copy", copy);
@@ -407,4 +445,5 @@ void check() {
     run_test("inserts", inserts);
     run_test("erase", erase);
     run_test("erases", erases);
+    run_test("sbo", sbo);
 }
