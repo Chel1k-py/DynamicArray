@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <memory>
 #include <type_traits>
+#include <optional>
 
 template <typename T>
 struct Alloc {
@@ -73,7 +74,13 @@ public:
     DynamicArray& operator=(const DynamicArray& other);
     DynamicArray& operator=(DynamicArray&& other);
     ~DynamicArray();
+    DynamicArray slice(
+        std::optional<std::ptrdiff_t> begin = std::nullopt,
+        std::optional<std::ptrdiff_t> end = std::nullopt,
+        std::ptrdiff_t step = 1) const;
     
+    T pop(std::size_t idx);
+
     const T* begin() const;
     const T* cbegin() const;
     T* begin();
@@ -87,7 +94,6 @@ public:
     T* insert(const T* pos, std::size_t vat, const T& value);
     T* erase(const T* pos);
     T* erase(const T* posl, const T* posr);
-    
 
     T& operator[](std::size_t n);
     const T& operator[](std::size_t n) const;
@@ -102,6 +108,9 @@ public:
 
     std::size_t getsize() const;
     std::size_t getcapacity() const;
+    std::size_t index_of(const T& value) const;
+    std::size_t count(const T& value) const;
+    std::size_t remove_all(const T& value);
 
     void push_back(const T& elem);
     void pop_back();
@@ -110,6 +119,8 @@ public:
     void resize(std::size_t n);
     void resize(std::size_t n, const T& value);    
     void shrink_to_fit();
+    void reverse();
+    void sort();
 
     friend bool operator==(const DynamicArray& a, const DynamicArray& b) {
         if (a.size_ != b.size_) return false;
@@ -122,6 +133,9 @@ public:
     friend bool operator>=(const DynamicArray& a, const DynamicArray& b) {return !(a < b);}
 
     bool empty() const;
+    bool contains(const T& value) const;
+    bool remove(const T& value);
+
 };  
 
 #include "DynamicArray.tpp"

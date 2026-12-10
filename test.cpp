@@ -424,6 +424,104 @@ void sbo() {
     CHECK(s2.getcapacity() == 2);
 }
 
+void py() {
+    DynamicArray<int> a{1, 2, 3, 2, 4};
+    CHECK(a.contains(3));
+    CHECK(!a.contains(5));
+
+    CHECK(a.index_of(3) == 2);
+    CHECK(a.index_of(2) == 1);
+    bool threw = false;
+    try { a.index_of(5); }
+    catch (const std::out_of_range&) { threw = true; }
+    CHECK(threw);
+
+    CHECK(a.count(2) == 2);
+    CHECK(a.count(5) == 0);
+
+    DynamicArray<int> b{1, 2, 2, 3};
+    CHECK(b.remove(2));
+    CHECK(b.getsize() == 3);
+    CHECK(b[0] == 1 && b[1] == 2 && b[2] == 3);
+    CHECK(!b.remove(5));
+
+    DynamicArray<int> c{2, 1, 2, 3, 2};
+    CHECK(c.remove_all(2) == 3);
+    CHECK(c.getsize() == 2);
+    CHECK(c[0] == 1 && c[1] == 3);
+
+    DynamicArray<int> d{10, 20, 30};
+    CHECK(d.pop(1) == 20);
+    CHECK(d.getsize() == 2);
+    CHECK(d[0] == 10 && d[1] == 30);
+
+    threw = false;
+    try { d.pop(10); }
+    catch (const std::out_of_range&) { threw = true; }
+    CHECK(threw);
+
+    DynamicArray<int> e{1, 2, 3, 4};
+    e.reverse();
+    CHECK(e[0] == 4 && e[1] == 3 && e[2] == 2 && e[3] == 1);
+
+    DynamicArray<int> f{3, 1, 4, 1, 5, 9, 2, 6};
+    f.sort();
+    for (std::size_t i = 1; i < f.getsize(); ++i) CHECK(f[i - 1] <= f[i]);
+
+    DynamicArray<std::string> s{"banana", "apple", "cherry"};
+    s.sort();
+    CHECK(s[0] == "apple" && s[1] == "banana" && s[2] == "cherry");
+    CHECK(s.contains("banana"));
+    CHECK(s.count("apple") == 1);
+    s.reverse();
+    CHECK(s[0] == "cherry");
+}
+
+void slice() {
+    DynamicArray<int> v{0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+
+    CHECK(v.slice().getsize() == 10);
+    CHECK(v.slice(2, 5).getsize() == 3);
+    CHECK(v.slice(2, 5)[0] == 2);
+    CHECK(v.slice(2, 5)[2] == 4);
+
+    auto toEnd = v.slice(7);
+    CHECK(toEnd.getsize() == 3);
+    CHECK(toEnd[0] == 7 && toEnd[2] == 9);
+
+    auto evens = v.slice(0, 10, 2);
+    CHECK(evens.getsize() == 5);
+    CHECK(evens[0] == 0 && evens[4] == 8);
+
+    auto last3 = v.slice(-3);
+    CHECK(last3.getsize() == 3);
+    CHECK(last3[0] == 7 && last3[2] == 9);
+
+    auto tail = v.slice(-3, -1);
+    CHECK(tail.getsize() == 2);
+    CHECK(tail[0] == 7 && tail[1] == 8);
+
+    auto rev = v.slice(std::nullopt, std::nullopt, -1);
+    CHECK(rev.getsize() == 10);
+    CHECK(rev[0] == 9 && rev[9] == 0);
+
+    auto partial = v.slice(8, 2, -2);
+    CHECK(partial.getsize() == 3);
+    CHECK(partial[0] == 8 && partial[1] == 6 && partial[2] == 4);
+
+    CHECK(v.slice(100, 200).getsize() == 0);
+    CHECK(v.slice(-100, 100).getsize() == 10);
+
+    bool threw = false;
+    try { v.slice(0, 5, 0); }
+    catch (const std::invalid_argument&) { threw = true; }
+    CHECK(threw);
+
+    DynamicArray<std::string> s{"a","b","c","d","e"};
+    auto sr = s.slice(std::nullopt, std::nullopt, -1);
+    CHECK(sr[0] == "e" && sr[4] == "a");
+}
+
 void check() {
     run_test("create_pushBack", create_pushBack);
     run_test("copy", copy);
@@ -446,4 +544,6 @@ void check() {
     run_test("erase", erase);
     run_test("erases", erases);
     run_test("sbo", sbo);
+    run_test("py", py);
+    run_test("slice", slice);
 }

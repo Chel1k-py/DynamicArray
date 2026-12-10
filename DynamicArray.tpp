@@ -578,5 +578,108 @@ T* DynamicArray<T, Alloc, SBOSize>::erase(const T* posl, const T* posr) {
     return begin() + idx;
 }
 
+template <typename T, typename Alloc, std::size_t SBOSize>
+bool DynamicArray<T, Alloc, SBOSize>::contains(const T& value) const {
+    return std::find(data_, data_ + size_, value) != data_ + size_;
+}
 
+template <typename T, typename Alloc, std::size_t SBOSize>
+std::size_t DynamicArray<T, Alloc, SBOSize>::index_of(const T& value) const {
+    const T* p = std::find(data_, data_ + size_, value);
+    if (p == data_ + size_) throw std::out_of_range("DynamicArray::index_of::out_of_range");
+    return static_cast<std::size_t>(p - data_);
+}
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+std::size_t DynamicArray<T, Alloc, SBOSize>::count(const T& value) const {
+    return static_cast<std::size_t>(std::count(data_, data_ + size_, value));
+}
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+bool DynamicArray<T, Alloc, SBOSize>::remove(const T& value) {
+    T* p = std::find(data_, data_ + size_, value);
+    if (p == data_ + size_) return false;
+
+    std::size_t idx = static_cast<std::size_t>(p - data_);
+    data_[idx].~T();
+    std::size_t i = idx;
+    for (; i + 1 < size_; ++i) {
+        new (&data_[i]) T(std::move(data_[i + 1]));
+        data_[i + 1].~T();
+    }
+    --size_;
+    return true;
+}
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+std::size_t DynamicArray<T, Alloc, SBOSize>::remove_all(const T& value) {
+    T* p = std::remove(data_, data_ + size_, value);
+    for (T* i = p; i != data_ + size_; ++i) i->~T();
+    std::size_t removed = static_cast<std::size_t>(data_ + size_ - p);
+    size_ = static_cast<std::size_t>(p - data_);
+    return removed;
+}
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+T DynamicArray<T, Alloc, SBOSize>::pop(std::size_t idx) {
+    if (idx >= size_) throw std::out_of_range("DynamicArray::pop::out_of_range");
+    T res = std::move(data_[idx]);
+    data_[idx].~T();
+    for (std::size_t i = idx; i + 1 <= size_; ++i) {
+        new (&data_[i]) T(std::move(data_[i + 1]));
+        data_[i + 1].~T();
+    }
+    --size_;
+    return res;
+}
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+void DynamicArray<T, Alloc, SBOSize>::reverse() {
+    std::reverse(data_, data_ + size_);
+}
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+void DynamicArray<T, Alloc, SBOSize>::sort() {
+    std::sort(data_, data_ + size_);
+}
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+DynamicArray<T, Alloc, SBOSize> DynamicArray<T, Alloc, SBOSize>::slice(
+    std::optional<std::ptrdiff_t> begin,
+    std::optional<std::ptrdiff_t> end,
+    std::ptrdiff_t step) const {
+    if (step == 0) throw std::invalid_argument("DynamicArray::slice::step=0");
+    
+    std::ptrdiff_t size = static_cast<std::ptrdiff_t>(size_);
+    std::ptrdiff_t b, e;
+
+    if (step > 0) {
+        b = begin.has_value() ? *begin : 0;
+        e = end.has_value() ? *end : size;
+
+        if (b < 0) b = std::max(b + size, std::ptrdiff_t{0});
+        if (e < 0) e = std::max(e + size, std::ptrdiff_t{0});
+        b = std::min(b, size);
+        e = std::min(e, size);
+    } else {
+        b = begin.has_value() ? *begin : size - 1;
+        e = end.has_value() ? *end : -1;
+
+        if (begin.has_value() && b < 0) b = std::max(b + size, std::ptrdiff_t{-1});
+        if (end.has_value() && e < 0) e = std::max(e + size, std::ptrdiff_t{-1});
+
+        b = std::min(b, size - 1);
+    }
+
+    DynamicArray res;
+    if (step > 0) {
+        for (std::ptrdiff_t i = b; i < e; i += step)
+            res.push_back(data_[i]);
+    } else {
+        for (std::ptrdiff_t i = b; i > e; i += step)
+            res.push_back(data_[i]);
+    }
+    
+    return res;
+}
 #endif
