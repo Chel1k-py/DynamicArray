@@ -9,6 +9,8 @@
 #include <utility>
 #include <memory>
 
+template <typename T, typename Alloc, std::size_t SBOSize>
+std::size_t DynamicArray<T, Alloc, SBOSize>::initialize(std::size_t n) {return n <= SBOSize ? SBOSize : n; }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 T* DynamicArray<T, Alloc, SBOSize>::allocate(std::size_t n) {
@@ -79,79 +81,78 @@ void DynamicArray<T, Alloc, SBOSize>::destroy_n(T* p, std::size_t n) {
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray() : 
-        alloc_(Alloc{}), sbo_(), data_(sbo_.ptr()), size_(0), capacity_(SBOSize) {}
+    alloc_(Alloc{}), sbo_(), data_(sboptr()), size_(0), capacity_(SBOSize) {}
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(const Alloc& al) : 
-        alloc_(al), sbo_(), data_(sbo_.ptr()), size_(0), capacity_(SBOSize) {}
+    alloc_(al), sbo_(), data_(sboptr()), size_(0), capacity_(SBOSize) {}
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(std::size_t n): 
-        alloc_(Alloc{}), data_(allocate(n)), size_(n), capacity_(n)
-        {
-        std::size_t i = 0;
-        try{
-            for (; i < n; ++i) new (&data_[i]) T();
-        } 
-        catch(...){
-            destroy_n(data_, i); 
-            deallocate(data_, capacity_); 
-            throw;
-            }
+    alloc_(Alloc{}), sbo_(), data_(allocate(n)), size_(n), capacity_(initialize(n))
+    {
+    std::size_t i = 0;
+    try{
+        for (; i < n; ++i) new (&data_[i]) T();
+    } 
+    catch(...){
+        destroy_n(data_, i); 
+        deallocate(data_, capacity_); 
+        throw;
         }
+    }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(std::size_t n, const Alloc& alloc_): 
-        alloc_(alloc_), data_(allocate(n)), size_(n), capacity_(n)
-        {
-        std::size_t i = 0;
-        try{
-            for (; i < n; ++i) new (&data_[i]) T();
-        } 
-        catch(...){
-            destroy_n(data_, i); 
-            deallocate(data_, capacity_); 
-            throw;
-            }
+    alloc_(alloc_), sbo_(), data_(allocate(n)), size_(n), capacity_(initialize(n))
+    {
+    std::size_t i = 0;
+    try{
+        for (; i < n; ++i) new (&data_[i]) T();
+    } 
+    catch(...){
+        destroy_n(data_, i); 
+        deallocate(data_, capacity_); 
+        throw;
         }
+    }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(std::initializer_list<T> init): 
-        alloc_(Alloc{}), data_(allocate(init.size())), size_(init.size()), capacity_(init.size())
-        {
-        std::size_t i = 0;
-        try{
-            for (const T& it : init) new (&data_[i++]) T(it);
+    alloc_(Alloc{}), sbo_(), data_(allocate(init.size())), size_(init.size()), 
+    capacity_(initialize(init.size()))
+    {
+    std::size_t i = 0;
+    try{
+        for (const T& it : init) new (&data_[i++]) T(it);
+    }
+    catch(...){
+        destroy_n(data_, i); 
+        deallocate(data_, capacity_); 
+        throw;
         }
-        catch(...){
-            destroy_n(data_, i); 
-            deallocate(data_, capacity_); 
-            throw;
-            }
-        }
+    }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(std::initializer_list<T> init, const Alloc& alloc_): 
-        alloc_(alloc_), data_(allocate(init.size())), size_(init.size()), capacity_(init.size())
-        {
-        std::size_t i = 0;
-        try{
-            for (const T& it : init) new (&data_[i++]) T(it);
+    alloc_(alloc_), sbo_(), data_(allocate(init.size())), size_(init.size()), 
+    capacity_(initialize(init.size()))
+    {
+    std::size_t i = 0;
+    try{
+        for (const T& it : init) new (&data_[i++]) T(it);
+    }
+    catch(...){
+        destroy_n(data_, i); 
+        deallocate(data_, capacity_); 
+        throw;
         }
-        catch(...){
-            destroy_n(data_, i); 
-            deallocate(data_, capacity_); 
-            throw;
-            }
-        }
+    }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(const DynamicArray& other): 
     alloc_(std::allocator_traits<Alloc>::select_on_container_copy_construction(other.alloc_)),
-    sbo_(),
-    data_(allocate(other.size_)),
-    size_(other.size_),
-    capacity_(other.size_)
+    sbo_(), data_(allocate(other.size_)), size_(other.size_), capacity_(initialize(other.size_))
     {
         std::size_t i = 0;
         try{
@@ -167,92 +168,125 @@ DynamicArray<T, Alloc, SBOSize>::DynamicArray(const DynamicArray& other):
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(const DynamicArray& other, const Alloc& a)
-    : alloc_(a), sbo_(), data_(other.size_ ? allocate(other.size_) : sbo_.ptr()),
-    size_(other.size_), capacity_(other.size_)
-{
-    std::size_t i = 0;
-    try {
-        for (; i < other.size_; ++i)
-            new (&data_[i]) T(other.data_[i]);
-    } catch (...) {
-        destroy_n(data_, i);
-        deallocate(data_, capacity_);
-        throw;
-    }
-}
-
-template <typename T, typename Alloc, std::size_t SBOSize>
-DynamicArray<T, Alloc, SBOSize>::DynamicArray(DynamicArray&& other): 
-        alloc_(std::move(other.alloc_)), sbo_(), data_(sboptr()), size_(0), capacity_(SBOSize)
-        {
-            if (other.be_ptr(other.data_)){
-                std::size_t i = 0;
-                try {
-                    for (; i < other.size_; ++i){
-                        new (&data_[i]) T(std::move_if_noexcept(other.data_[i]));
-                        other.data_[i].~T();
-                }} catch (...) {
-                    destroy_n(data_, i);
-                    throw;
-                }
-                size_ = other.size_;
-            } else {
-                data_ = other.data_;
-                size_ = other.size_;
-                capacity_ = other.capacity_;
-            }
-
-            other.data_ = other.sboptr();
-            other.size_ = 0;
-            other.capacity_ = SBOSize;            
-        }
-
-template <typename T, typename Alloc, std::size_t SBOSize>
-DynamicArray<T, Alloc, SBOSize>::DynamicArray(DynamicArray&& other, const Alloc& a) : 
-    alloc_(a), sbo_(), data_(sboptr()), size_(0), capacity_(SBOSize)
-{
-    if (a == other.alloc_) {
-            if (other.be_ptr(other.data_)){
-                std::size_t i = 0;
-                try {
-                    for (; i < other.size_; ++i){
-                        new (&data_[i]) T(std::move_if_noexcept(other.data_[i]));
-                        other.data_[i].~T();
-                }} catch (...) {
-                    destroy_n(data_, i);
-                    throw;
-                }
-                size_ = other.size_;
-            } else {
-                data_ = other.data_;
-                size_ = other.size_;
-                capacity_ = other.capacity_;
-            }
-    } else {
-        data_ = allocate(other.size_);
-        size_ = other.size_;
-        capacity_ = other.size_;
+    : alloc_(a), sbo_(), data_(allocate(other.size_)), size_(initialize(other.size_)), 
+    capacity_(initialize(other.size_))
+    {
         std::size_t i = 0;
         try {
             for (; i < other.size_; ++i)
-                new (&data_[i]) T(std::move_if_noexcept(other.data_[i]));
+                new (&data_[i]) T(other.data_[i]);
         } catch (...) {
             destroy_n(data_, i);
             deallocate(data_, capacity_);
             throw;
         }
-        destroy_n(other.data_, other.size_);
-        std::allocator_traits<Alloc>::deallocate(other.alloc_, other.data_, other.capacity_);
-
     }
-    other.data_ = other.sboptr();
-    other.size_ = 0;
-    other.capacity_ = SBOSize;
-}
 
 template <typename T, typename Alloc, std::size_t SBOSize>
-void DynamicArray<T, Alloc, SBOSize>::swap(DynamicArray& other) noexcept {
+DynamicArray<T, Alloc, SBOSize>::DynamicArray(DynamicArray&& other): 
+    alloc_(std::move(other.alloc_)), sbo_(), data_(sboptr()), size_(0), capacity_(SBOSize)
+    {
+        if (other.be_ptr(other.data_)){
+            std::size_t i = 0;
+            try {
+                for (; i < other.size_; ++i){
+                    new (&data_[i]) T(std::move_if_noexcept(other.data_[i]));
+                }
+            } catch (...) {
+                destroy_n(data_, i);
+                throw;
+            }
+        } else {
+            data_ = other.data_;
+            capacity_ = other.capacity_;
+        }
+        size_ = other.size_;
+        destroy_n(other.data_, other.size_);  
+        other.data_ = other.sboptr();
+        other.size_ = 0;
+        other.capacity_ = SBOSize;            
+    }
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+DynamicArray<T, Alloc, SBOSize>::DynamicArray(DynamicArray&& other, const Alloc& a) : 
+    alloc_(a), sbo_(), data_(sboptr()), size_(0), capacity_(SBOSize)
+    {
+        if (other.be_ptr(other.data_)) {
+            std::size_t i = 0;
+            try {
+                for (; i < other.size_; ++i){
+                    new (&data_[i]) T(std::move(other.data_[i]));
+                }
+            } catch (...) {
+                destroy_n(data_, i);
+                throw;
+            }
+            destroy_n(other.data_, other.size_);
+            size_ = other.size_;
+        } else {
+            if (a == other.alloc_) {
+                data_ = other.data_;
+                size_ = other.size_;
+                capacity_ = other.capacity_;
+            } else {
+                data_ = allocate(other.size_);
+                capacity_ = other.size_;
+                std::size_t i = 0;
+                try {
+                    for (; i < other.size_; ++i) {
+                        new (&data_[i]) T(std::move(other.data_[i]));
+                    }
+                } catch(...) {
+                    destroy_n(data_, i);
+                    deallocate(data_, other.size_);
+                }
+                size_ = other.size_;
+                destroy_n(other.data_, other.size_);
+            }
+        }
+        other.data_ = other.sboptr();
+        other.size_ = 0;
+        other.capacity_ = SBOSize;
+    }
+
+template <typename T, typename Alloc, std::size_t SBOSize>
+void DynamicArray<T, Alloc, SBOSize>::swap(DynamicArray& other) {
         if (this == &other) return;
+
+        if (!be_ptr(data_) && !other.be_ptr(other.data_)) {
+            constexpr bool e = std::allocator_traits<Alloc>::progate_on_container_swap::value;
+            constexpr bool s = std::allocator_traits<Alloc>::is_always_equal::value;
+            if (s || e || (alloc_ == other.alloc_)) {
+                std::swap(data_, other.data_);
+                std::swap(size_, other.size_);
+                std::swap(capacity_, other.capacity_);
+                if constexpr (e) {
+                   std::swap(alloc_, other.alloc_);
+                } 
+            return;
+            }
+        }
+        else if (be_ptr(data_) && other.be_ptr(other.data_)) {
+            std::size_t common = std::min(size_, other.size_);
+            for (std::size_t i = 0; i < common; ++i) {
+                using std::swap;
+                swap(data_[i], other.data_[i]);
+            }
+            if (size_ < other.size_) {
+                for (std::size_t i = size_; i < other.size_; ++i) {
+                    new (&data_[i]) T(std::move_if_noexcept(other.data_[i]));
+                    other.data_[i].~T();
+                }
+            } else if (size_ > other.size_) {
+                for (std::size_t i = other.size_; i < size_; ++i) {
+                    new (&other.data_[i]) T(std::move_if_noexcept(data_[i]));
+                    data_[i].~T();
+                }
+            }
+            std::swap(size_,     other.size_);
+            std::swap(capacity_, other.capacity_);
+            return;
+        }
         DynamicArray tmp(std::move(*this));
         *this = std::move(other);
         other = std::move(tmp);
@@ -260,10 +294,32 @@ void DynamicArray<T, Alloc, SBOSize>::swap(DynamicArray& other) noexcept {
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>& DynamicArray<T, Alloc, SBOSize>::operator=(const DynamicArray& other) {
-        if (this == &other) return *this;
+    if (this == &other) return *this;
+
+    if constexpr (std::allocator_traits<Alloc>::propagate_on_container_copy_assignment::value) {
         DynamicArray tmp(other);
         swap(tmp);
-        return *this;
+    } else {
+        destroy_n(data_, size_);
+
+        if (other.size_ > capacity_) {
+            deallocate(data_, capacity_);
+            data_ = allocate(other.size_);
+            capacity_ = other.size_;
+        }
+
+        std::size_t i = 0;
+        try {
+            for (; i < other.size_; ++i)
+                new (&data_[i]) T(other.data_[i]);
+        } catch (...) {
+            destroy_n(data_, i);
+            size_ = 0;
+            throw;
+        }
+        size_ = other.size_;
+    }
+    return *this;
     }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
@@ -273,7 +329,7 @@ DynamicArray<T, Alloc, SBOSize>& DynamicArray<T, Alloc, SBOSize>::operator=(Dyna
     destroy_n(data_, size_);
     deallocate(data_, capacity_);
 
-    if (other.be_ptr(other.data_)) {
+    if (other.be_ptr(other.data_) && other.size_ <= SBOSize) {
         data_ = sboptr();
         capacity_ = SBOSize;
         std::size_t i = 0;
@@ -322,32 +378,32 @@ template <typename T, typename Alloc, std::size_t SBOSize>
 const T* DynamicArray<T, Alloc, SBOSize>::cend() const {return data_ + size_; }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
-T& DynamicArray<T, Alloc, SBOSize>::operator[](std::size_t n) {return data_[n]; }
+T& DynamicArray<T, Alloc, SBOSize>::operator[](std::size_t n) {return *(data_ + n); }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
-const T& DynamicArray<T, Alloc, SBOSize>::operator[](std::size_t n) const {return data_[n]; }
+const T& DynamicArray<T, Alloc, SBOSize>::operator[](std::size_t n) const {return *(data_ + n); }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
-T& DynamicArray<T, Alloc, SBOSize>::front() {return data_[0]; }
+T& DynamicArray<T, Alloc, SBOSize>::front() {return *data_; }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
-const T& DynamicArray<T, Alloc, SBOSize>::front() const {return data_[0]; }
+const T& DynamicArray<T, Alloc, SBOSize>::front() const {return *data_; }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
-T& DynamicArray<T, Alloc, SBOSize>::back() {return data_[size_ - 1]; }
+T& DynamicArray<T, Alloc, SBOSize>::back() {return *(data_ + size_ - 1); }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
-const T& DynamicArray<T, Alloc, SBOSize>::back() const {return data_[size_ - 1]; }
+const T& DynamicArray<T, Alloc, SBOSize>::back() const {return *(data_ + size_ - 1); }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 T& DynamicArray<T, Alloc, SBOSize>::at(std::size_t i) {
-        if (i < size_) return data_[i];
+        if (i < size_) return *(data_ + i);
         throw std::out_of_range("DynamicArray::at::out_of_range");
     }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 const T& DynamicArray<T, Alloc, SBOSize>::at(std::size_t i) const {
-        if (i < size_) return data_[i];
+        if (i < size_) return *(data_ + i);
         throw std::out_of_range("DynamicArray::at::out_of_range");
     }
 
@@ -363,7 +419,7 @@ std::size_t DynamicArray<T, Alloc, SBOSize>::getcapacity() const {return capacit
 template <typename T, typename Alloc, std::size_t SBOSize>
 void DynamicArray<T, Alloc, SBOSize>::push_back(const T& elem) {
         if (size_ == capacity_) extension();
-        new (&data_[size_]) T(elem);
+        new (data_ + size_) T(elem);
         ++size_;
     }
 
@@ -449,6 +505,13 @@ void DynamicArray<T, Alloc, SBOSize>::shrink_to_fit(){
         return;
     }
 
+    if (!size_){
+        deallocate(data_, capacity_);
+        data_ = sboptr();
+        capacity_ = 0;
+        return;
+    }
+
     if (size_ <= SBOSize) {
         T* newData = sboptr();
         std::size_t i = 0;
@@ -463,15 +526,8 @@ void DynamicArray<T, Alloc, SBOSize>::shrink_to_fit(){
         }
         deallocate(data_, capacity_);
         data_ = newData;
-        capacity_ = SBOSize;
+        capacity_ = size_;
         return;    
-    }
-
-    if (!size_){
-        deallocate(data_, capacity_);
-        data_ = nullptr;
-        capacity_ = 0;
-        return;
     }
 
     T* newData = new_data(size_, data_, size_);
@@ -625,7 +681,7 @@ T DynamicArray<T, Alloc, SBOSize>::pop(std::size_t idx) {
     if (idx >= size_) throw std::out_of_range("DynamicArray::pop::out_of_range");
     T res = std::move(data_[idx]);
     data_[idx].~T();
-    for (std::size_t i = idx; i + 1 <= size_; ++i) {
+    for (std::size_t i = idx; i < size_ - 1; ++i) {
         new (&data_[i]) T(std::move(data_[i + 1]));
         data_[i + 1].~T();
     }

@@ -58,6 +58,7 @@ private:
     static void uninitialized(T* newDt, const T* dt, std::size_t n);
     T* new_data(std::size_t cap, const T* dt, std::size_t n);
     static void destroy_n(T* p, std::size_t n);
+    std::size_t initialize(std::size_t);
 public:
     DynamicArray();
     explicit DynamicArray(std::size_t n);
@@ -71,7 +72,7 @@ public:
     DynamicArray(const DynamicArray& other, const Alloc& alloc_);
     DynamicArray(DynamicArray&& other, const Alloc& alloc_);
 
-    void swap(DynamicArray& other) noexcept;
+    void swap(DynamicArray& other);
     DynamicArray& operator=(const DynamicArray& other);
     DynamicArray& operator=(DynamicArray&& other);
     ~DynamicArray();
@@ -138,6 +139,9 @@ public:
     bool remove(const T& value);
 
 };  
+
+template <typename T, std::size_t SBOSize = 0>
+using RecDynamicArray = DynamicArray<T, std::allocator<T>, SBOSize>;
 
 #include "DynamicArray.tpp"
 

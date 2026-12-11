@@ -415,13 +415,13 @@ void sbo() {
     CHECK(sh.getcapacity() > 4);
     sh.resize(3);
     sh.shrink_to_fit();
-    CHECK(sh.getcapacity() == 4);
+    CHECK(sh.getcapacity() == 3);
     CHECK(sh.getsize() == 3);
 
     DynamicArray<int, std::allocator<int>, 4> s1{1, 2};
     auto s2 = s1;
     CHECK(s2.getsize() == 2);
-    CHECK(s2.getcapacity() == 2);
+    CHECK(s2.getcapacity() == 4);
 }
 
 void py() {
