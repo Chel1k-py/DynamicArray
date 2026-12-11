@@ -239,6 +239,7 @@ DynamicArray<T, Alloc, SBOSize>::DynamicArray(DynamicArray&& other, const Alloc&
                 } catch(...) {
                     destroy_n(data_, i);
                     deallocate(data_, other.size_);
+                    throw;
                 }
                 size_ = other.size_;
                 destroy_n(other.data_, other.size_);
@@ -254,7 +255,7 @@ void DynamicArray<T, Alloc, SBOSize>::swap(DynamicArray& other) {
         if (this == &other) return;
 
         if (!be_ptr(data_) && !other.be_ptr(other.data_)) {
-            constexpr bool e = std::allocator_traits<Alloc>::progate_on_container_swap::value;
+            constexpr bool e = std::allocator_traits<Alloc>::propagate_on_container_swap::value;
             constexpr bool s = std::allocator_traits<Alloc>::is_always_equal::value;
             if (s || e || (alloc_ == other.alloc_)) {
                 std::swap(data_, other.data_);
@@ -329,27 +330,38 @@ DynamicArray<T, Alloc, SBOSize>& DynamicArray<T, Alloc, SBOSize>::operator=(Dyna
     destroy_n(data_, size_);
     deallocate(data_, capacity_);
 
-    if (other.be_ptr(other.data_) && other.size_ <= SBOSize) {
-        data_ = sboptr();
-        capacity_ = SBOSize;
-        std::size_t i = 0;
-        try {
-            for (; i < other.size_; ++i) {
-                new (&data_[i]) T(std::move_if_noexcept(other.data_[i]));
-                other.data_[i].~T();
-            }
-        } catch (...) {
-            destroy_n(data_, i);
-            size_ = 0;
-            throw;
-        }
-        size_ = other.size_;
-    } else {
+    constexpr bool propagate = std::allocator_traits<Alloc>::propagate_on_container_move_assignment::value;
+    if constexpr (propagate) alloc_ = std::move(other.alloc_);
+
+    if (!(other.be_ptr(other.data_)) && (propagate || alloc_ == other.alloc_)){
         data_ = other.data_;
         size_ = other.size_;
         capacity_ = other.capacity_;
-    }
 
+    } else {
+        if (other.size_ > SBOSize) {
+            data_ = allocate(other.capacity_);
+            capacity_ = other.capacity_;
+        } else {
+            data_ = sboptr();
+            capacity_ = SBOSize;
+        }
+        std::size_t i = 0;
+        try {
+            for (; i < other.size_; ++i) 
+                new (data_ + i) T(std::move(other.data_[i]));
+        } catch(...) {
+            destroy_n(data_, i);
+            deallocate(data_, capacity_);
+            data_ = sboptr();
+            size_ = 0;
+            capacity_ = SBOSize;
+            throw;
+        }
+        size_ = other.size_;
+        destroy_n(other.data_, other.size_);
+        deallocate(other.data_, other.capacity_);
+    }
     other.data_ = other.sboptr();
     other.size_ = 0;
     other.capacity_ = SBOSize;
