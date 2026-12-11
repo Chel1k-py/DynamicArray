@@ -229,7 +229,7 @@ void capacity() {
     CHECK(!(b < a));
 }
 
-void shrin_reduces() {
+void reduces() {
     DynamicArray<int> v;
     v.reserve(100);
     v.push_back(1);
@@ -534,7 +534,7 @@ void check() {
     run_test("strings", strings);
     run_test("self", self);
     run_test("capacity", capacity);
-    run_test("shrin_reduces", shrin_reduces);
+    run_test("reduces", reduces);
     run_test("shrink_noop", shrink_noop);
     run_test("shrink_empty", shrink_empty);
     run_test("resize", resize);

@@ -168,7 +168,7 @@ DynamicArray<T, Alloc, SBOSize>::DynamicArray(const DynamicArray& other):
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray(const DynamicArray& other, const Alloc& a)
-    : alloc_(a), sbo_(), data_(allocate(other.size_)), size_(initialize(other.size_)), 
+    : alloc_(a), sbo_(), data_(allocate(other.size_)), size_(other.size_), 
     capacity_(initialize(other.size_))
     {
         std::size_t i = 0;
@@ -284,7 +284,7 @@ void DynamicArray<T, Alloc, SBOSize>::swap(DynamicArray& other) {
                     data_[i].~T();
                 }
             }
-            std::swap(size_,     other.size_);
+            std::swap(size_, other.size_);
             std::swap(capacity_, other.capacity_);
             return;
         }
@@ -530,12 +530,12 @@ void DynamicArray<T, Alloc, SBOSize>::shrink_to_fit(){
         try {
             for (; i < size_; ++i) {
                 new (&newData[i]) T(std::move_if_noexcept(data_[i]));
-                data_[i].~T();
             }
         } catch(...) {
             destroy_n(newData, i);
             throw;
         }
+        destroy_n(data_, size_);
         deallocate(data_, capacity_);
         data_ = newData;
         capacity_ = size_;
@@ -579,18 +579,28 @@ template <typename InputIt>
 T* DynamicArray<T, Alloc, SBOSize>::insert(const T* pos, InputIt posl, InputIt posr) {
     if (pos < cbegin() || pos > cend() || posl > posr) throw std::out_of_range("DynamicArray::insert: pos out of range");
 
-    std::size_t idx   = static_cast<std::size_t>(pos - cbegin());
+    std::size_t idx = static_cast<std::size_t>(pos - cbegin());
     std::size_t count = static_cast<std::size_t>(posr - posl);
     if (count == 0) return begin() + idx;
     if (size_ + count > capacity_) extension(size_ + count);
 
-    for (std::size_t i = size_; i > idx; --i) {
-        new (&data_[i + count - 1]) T(std::move(data_[i - 1]));
-        data_[i - 1].~T();
+    std::size_t i = size_;
+    try {
+        for (; i > idx; --i) {
+            new (&data_[i + count - 1]) T(std::move(data_[i - 1]));
+            data_[i - 1].~T();
+        }
+    } catch (...) {
+        for (std::size_t j = i; j < size_; ++j) {
+            new (&data_[j]) T(std::move_if_noexcept(data_[j + count]));
+            data_[j + count].~T();
+        }
+        throw;
     }
-    std::size_t i = idx;
-    for (auto q = posl; q != posr; ++q, ++i) {
-        new (&data_[i]) T(*q);
+    
+    std::size_t t = idx;
+    for (auto q = posl; q != posr; ++q, ++t) {
+        new (&data_[t]) T(*q);
     }
 
     size_ += count;
