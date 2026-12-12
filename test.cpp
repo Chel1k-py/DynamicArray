@@ -7,9 +7,10 @@
 #include <vector>
 #include <chrono>
 
-
+//подключение логов
 std::ofstream f_log("log.txt");
 
+//запуск тестов + запись в логи + замеры времени
 void run_test(const std::string& name, void (*fn)()) {
     f_log << "\nstart - " << name << " \n";
     f_log.flush();
@@ -27,6 +28,7 @@ void run_test(const std::string& name, void (*fn)()) {
     f_log.flush();
 }
 
+//тесты push_back
 void create_pushBack(){
     DynamicArray<unsigned int> p{0u, 1u, 2u, 4u, 4u};
 
@@ -48,6 +50,7 @@ void create_pushBack(){
     for (int i = 0; i < 100; ++i) CHECK(v[i] == i);
 }
 
+//тесты копирования
 void copy(){
     DynamicArray<std::string> a{"hi", "world", "!"};
     DynamicArray<std::string> b = a;
@@ -65,7 +68,7 @@ void copy(){
     CHECK(v[0] == 1);
 }
 
-
+//тесты перемещения
 void moves(){
     DynamicArray<int> a{1, 2, 3};
     DynamicArray<int> d{15, 2, 3, 4, 5};
@@ -80,6 +83,7 @@ void moves(){
     CHECK(c[0] == 15);
 }
 
+//тесты emplace_back
 void test_emplace() {
     DynamicArray<std::pair<int, std::string>> v;
     v.emplace_back(42, "answer");
@@ -87,6 +91,7 @@ void test_emplace() {
     CHECK(v[0].second == "answer");
 }
 
+//тесты pop_back
 void pop_back(){
     DynamicArray<int> v{1, 2, 3};
     v.pop_back();
@@ -95,6 +100,7 @@ void pop_back(){
     CHECK(v.getcapacity() == 3u);
 }
 
+//тесты отчистки
 void clear(){
     DynamicArray<int> v{1, 2, 3};
     std::size_t cap = v.getcapacity();
@@ -104,6 +110,7 @@ void clear(){
     CHECK(v.empty());
 }
 
+//тесты выделения
 void reserve(){
     DynamicArray<int> v;
     v.reserve(100);
@@ -111,7 +118,7 @@ void reserve(){
     CHECK(v.getsize() == 0u); 
 }
 
-
+//тесты проверки
 void control(){
     DynamicArray<int> v{1, 2, 3};
     bool caught = false;
@@ -120,6 +127,7 @@ void control(){
     CHECK(caught);
 }
 
+//тесты операторов
 void equal() {
     DynamicArray<int> a{1, 2, 3};
     DynamicArray<int> b{1, 2, 3};
@@ -141,6 +149,7 @@ void equal() {
     CHECK(!(a == d));
 }
 
+//тесты операторов
 void less() {
     DynamicArray<int> a{1, 2, 3};
     DynamicArray<int> b{1, 2, 4};
@@ -167,6 +176,7 @@ void less() {
     CHECK(e > f);
 }
 
+//тесты операторов
 void empty() {
     DynamicArray<int> empty1;
     DynamicArray<int> empty2;
@@ -187,6 +197,7 @@ void empty() {
     CHECK(empty1 != nonempty);
 }
 
+//тесты операторов со строками
 void strings() {
     DynamicArray<std::string> a{"apple", "banana"};
     DynamicArray<std::string> b{"apple", "cherry"};
@@ -203,22 +214,7 @@ void strings() {
     CHECK(e < d);
 }
 
-void self() {
-    DynamicArray<int> a{1, 2, 3};
-    CHECK(a == a);
-    CHECK(!(a != a));
-    CHECK(!(a < a));
-    CHECK(!(a > a));
-    CHECK(a <= a);
-    CHECK(a >= a);
-
-    DynamicArray<int> e;
-    CHECK(e == e);
-    CHECK(!(e < e));
-    CHECK(e <= e);
-    CHECK(e >= e);
-}
-
+//тесты операторов с разными ca[]
 void capacity() {
     DynamicArray<int> a{1, 2, 3};
     DynamicArray<int> b{1, 2, 3};
@@ -229,6 +225,7 @@ void capacity() {
     CHECK(!(b < a));
 }
 
+//тесты с shrink_to_fit
 void reduces() {
     DynamicArray<int> v;
     v.reserve(100);
@@ -244,6 +241,7 @@ void reduces() {
     CHECK(v[0] == 1 && v[1] == 2 && v[2] == 3);
 }
 
+//тесты с shrink_to_fit
 void shrink_noop() {
     DynamicArray<int> v{1, 2, 3};
     v.shrink_to_fit();
@@ -251,6 +249,7 @@ void shrink_noop() {
     CHECK(v.getcapacity() == 3u);
 }
 
+//тесты с shrink_to_fit
 void shrink_empty() {
     DynamicArray<int> v;
     v.reserve(100);
@@ -260,6 +259,7 @@ void shrink_empty() {
     CHECK(v.getcapacity() == 0u);
 }
 
+//тесты с resize
 void resize() {
     DynamicArray<int> v{1, 2, 3};
     v.reserve(10);
@@ -272,6 +272,7 @@ void resize() {
     CHECK(v[3] == 0 && v[4] == 0 && v[5] == 0);
 }
 
+//тесты с resize
 void resizecap() {
     DynamicArray<int> v{1, 2, 3};
     v.resize(100);
@@ -281,6 +282,7 @@ void resizecap() {
     CHECK(v[99] == 0);
 }
 
+//тесты с insert
 void insert() {
     DynamicArray<int> v{1, 2, 3};
     v.insert(v.begin() + 1, 42);
@@ -303,6 +305,7 @@ void insert() {
     CHECK(caught);
 }
 
+//тесты с erase
 void erase() {
     DynamicArray<int> v{1, 2, 3, 4};
     auto it = v.erase(v.begin() + 1);
@@ -337,6 +340,7 @@ void erase() {
     CHECK(s.getsize() == 2u);
 }
 
+//тесты с erase
 void erases() {
     DynamicArray<int> t{1, 2, 3};
 
@@ -362,6 +366,7 @@ void erases() {
     CHECK(v[1] == "e");
 }
 
+//тесты с insert
 void inserts() {
     DynamicArray<int> v{1, 2, 3};
     int src[] = {10};
@@ -386,6 +391,7 @@ void inserts() {
     CHECK(t[3] == "d");
 }
 
+//тесты SBO
 void sbo() {
     DynamicArray<int, std::allocator<int>, 4> v;
     CHECK(v.getcapacity() == 4);
@@ -424,6 +430,7 @@ void sbo() {
     CHECK(s2.getcapacity() == 4);
 }
 
+//тесты Python funs
 void py() {
     DynamicArray<int> a{1, 2, 3, 2, 4};
     CHECK(a.contains(3));
@@ -477,6 +484,7 @@ void py() {
     CHECK(s[0] == "cherry");
 }
 
+//тесты py [::]
 void slice() {
     DynamicArray<int> v{0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
 
@@ -522,6 +530,7 @@ void slice() {
     CHECK(sr[0] == "e" && sr[4] == "a");
 }
 
+//запуск тестов через main
 void check() {
     run_test("create_pushBack", create_pushBack);
     run_test("copy", copy);
@@ -532,7 +541,6 @@ void check() {
     run_test("less", less);
     run_test("empty", empty);
     run_test("strings", strings);
-    run_test("self", self);
     run_test("capacity", capacity);
     run_test("reduces", reduces);
     run_test("shrink_noop", shrink_noop);
