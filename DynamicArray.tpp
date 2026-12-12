@@ -77,7 +77,7 @@ T* DynamicArray<T, Alloc, SBOSize>::new_data(std::size_t cap, const T* dt, std::
 template <typename T, typename Alloc, std::size_t SBOSize>
 void DynamicArray<T, Alloc, SBOSize>::destroy_n(T* p, std::size_t n) {
         for (std::size_t i = 0; i < n; ++i) p[i].~T();
-}
+    }
 
 template <typename T, typename Alloc, std::size_t SBOSize>
 DynamicArray<T, Alloc, SBOSize>::DynamicArray() : 
